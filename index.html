@@ -6,10 +6,7 @@
 
 <title>تحليل صورة الطلب + الموقع</title>
 
-<!-- OCR -->
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-
-<!-- Excel -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
 <style>
@@ -92,7 +89,7 @@ font-weight:bold
 <input id="reqValue" class="out" placeholder="رقم الطلب" readonly>
 <textarea id="linkValue" class="out" rows="2" placeholder="رابط الموقع" readonly></textarea>
 
-<button id="btnWA" class="btn2">📤 إرسال واتساب</button>
+<button id="btnWA" class="btn2">📤 إرسال واتساب (مع الصورة)</button>
 
 <button id="btnXLS" class="btn">📥 تصدير Excel</button>
 
@@ -100,7 +97,6 @@ font-weight:bold
 
 <script>
 
-/* ===== عناصر ===== */
 const excelInput = document.getElementById("excelInput");
 const imageInput = document.getElementById("imageInput");
 const statusEl   = document.getElementById("status");
@@ -111,7 +107,6 @@ const btnOCR     = document.getElementById("btnOCR");
 const btnWA      = document.getElementById("btnWA");
 const btnXLS     = document.getElementById("btnXLS");
 
-/* ===== بيانات ===== */
 let tableData = [];
 let selectedImage = null;
 let usedRequests = JSON.parse(localStorage.getItem("usedRequests") || "[]");
@@ -206,7 +201,6 @@ btnOCR.addEventListener("click", async ()=>{
 
   linkEl.value = row["الموقع"] || "";
 
-  /* حفظ */
   if(!usedRequests.find(x=>x["رقم الطلب"]===req)){
     usedRequests.push({
       "رقم الطلب":req,
@@ -220,18 +214,32 @@ btnOCR.addEventListener("click", async ()=>{
 
 });
 
-/* ===== واتساب ===== */
-btnWA.addEventListener("click",()=>{
+/* ===== واتساب (مع الصورة) ===== */
+btnWA.addEventListener("click", async ()=>{
+
   const req = reqEl.value;
   const link = linkEl.value;
 
-  if(!req || !link){
-    alert("لا يوجد بيانات");
+  if(!selectedImage || !req || !link){
+    alert("لا يوجد بيانات كاملة");
     return;
   }
 
   const text = `${req}\n${link}`;
-  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`);
+
+  try{
+    if(navigator.canShare && navigator.canShare({ files: [selectedImage] })){
+      await navigator.share({
+        files: [selectedImage],
+        text: text
+      });
+    }else{
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`);
+    }
+  }catch(e){
+    alert("فشل الإرسال");
+  }
+
 });
 
 /* ===== تصدير Excel ===== */
