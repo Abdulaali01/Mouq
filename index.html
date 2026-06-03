@@ -10,8 +10,15 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
 <style>
-*{box-sizing:border-box}
-body{font-family:tahoma;background:#f4f6fb;padding:16px}
+*{
+box-sizing:border-box
+}
+
+body{
+font-family:tahoma;
+background:#f4f6fb;
+padding:16px
+}
 
 .card{
 background:#fff;
@@ -22,9 +29,13 @@ margin:auto;
 box-shadow:0 6px 18px rgba(0,0,0,.1)
 }
 
-h3{margin-top:0}
+h3{
+margin-top:0
+}
 
-input,textarea,button{
+input,
+textarea,
+button{
 width:100%;
 padding:12px;
 margin-top:8px;
@@ -39,10 +50,19 @@ font-weight:bold;
 cursor:pointer
 }
 
-.btn{background:#1a73e8;color:#fff}
-.btn2{background:#25d366;color:#fff}
+.btn{
+background:#1a73e8;
+color:#fff
+}
 
-.out{background:#eef2ff}
+.btn2{
+background:#25d366;
+color:#fff
+}
+
+.out{
+background:#eef2ff
+}
 
 .note{
 font-size:13px;
@@ -69,7 +89,9 @@ font-weight:bold
 
 <h3>📊 تحليل صورة الطلب + الموقع</h3>
 
-<div id="counter" class="counter">عدد الطلبات: 0</div>
+<div id="counter" class="counter">
+عدد الطلبات: 0
+</div>
 
 <label><b>📥 رفع Excel</b></label>
 <input type="file" id="excelInput" accept=".xlsx,.xls">
@@ -79,19 +101,30 @@ font-weight:bold
 <label><b>✍️ إدخال رقم الطلب (اختياري)</b></label>
 <input id="manualReq" placeholder="REQ-26-02-004161">
 
-<label><b>🖼️ رفع صورة</b></label>
-<input type="file" id="imageInput" accept="image/*">
+<label><b>🖼️📹 رفع صورة أو فيديو</b></label>
+<input type="file" id="imageInput" accept="image/*,video/*">
 
-<button id="btnOCR" class="btn">🔍 تحليل</button>
+<button id="btnOCR" class="btn">
+🔍 تحليل
+</button>
 
 <p id="status" class="note"></p>
 
 <input id="reqValue" class="out" placeholder="رقم الطلب" readonly>
-<textarea id="linkValue" class="out" rows="2" placeholder="رابط الموقع" readonly></textarea>
 
-<button id="btnWA" class="btn2">📤 إرسال واتساب (مع الصورة)</button>
+<textarea id="linkValue"
+class="out"
+rows="2"
+placeholder="رابط الموقع"
+readonly></textarea>
 
-<button id="btnXLS" class="btn">📥 تصدير Excel</button>
+<button id="btnWA" class="btn2">
+📤 إرسال واتساب (مع الملف)
+</button>
+
+<button id="btnXLS" class="btn">
+📥 تصدير Excel
+</button>
 
 </div>
 
@@ -108,151 +141,295 @@ const btnWA      = document.getElementById("btnWA");
 const btnXLS     = document.getElementById("btnXLS");
 
 let tableData = [];
-let selectedImage = null;
-let usedRequests = JSON.parse(localStorage.getItem("usedRequests") || "[]");
+let selectedFile = null;
+
+let usedRequests =
+JSON.parse(localStorage.getItem("usedRequests") || "[]");
 
 /* ===== عداد ===== */
+
 function updateCounter(){
-  counterEl.textContent = "عدد الطلبات: " + usedRequests.length;
+
+  counterEl.textContent =
+  "عدد الطلبات: " + usedRequests.length;
+
 }
+
 updateCounter();
 
 /* ===== تنظيف رقم الطلب ===== */
+
 function normalizeREQ(raw){
+
   if(!raw) return "";
-  let s = String(raw).toUpperCase().replace(/\s+/g,"");
 
-  s = s.replace(/REO/g,"REQ").replace(/R\s*E\s*Q/g,"REQ");
+  let s = String(raw)
+  .toUpperCase()
+  .replace(/\s+/g,"");
 
-  const m = s.match(/REQ-?\d{2}-?\d{2}-?\d{5,6}/);
+  s = s
+  .replace(/REO/g,"REQ")
+  .replace(/R\s*E\s*Q/g,"REQ");
+
+  const m =
+  s.match(/REQ-?\d{2}-?\d{2}-?\d{5,6}/);
+
   if(!m) return "";
 
   let v = m[0];
+
   v = v.replace(/^REQ-?/,"REQ-");
-  v = v.replace(/REQ-(\d{2})-?(\d{2})-?(\d+)/,"REQ-$1-$2-$3");
+
+  v = v.replace(
+  /REQ-(\d{2})-?(\d{2})-?(\d+)/,
+  "REQ-$1-$2-$3"
+  );
 
   return v;
 }
 
 /* ===== قراءة Excel ===== */
+
 excelInput.addEventListener("change", async (e)=>{
+
   const file = e.target.files[0];
+
   if(!file) return;
 
   try{
-    statusEl.textContent = "جاري تحميل Excel...";
-    const buf = await file.arrayBuffer();
-    const wb = XLSX.read(buf,{type:"array"});
-    const sheet = wb.Sheets[wb.SheetNames[0]];
-    tableData = XLSX.utils.sheet_to_json(sheet,{defval:""});
 
-    statusEl.textContent = "تم تحميل Excel ("+tableData.length+")";
+    statusEl.textContent =
+    "جاري تحميل Excel...";
+
+    const buf =
+    await file.arrayBuffer();
+
+    const wb =
+    XLSX.read(buf,{type:"array"});
+
+    const sheet =
+    wb.Sheets[wb.SheetNames[0]];
+
+    tableData =
+    XLSX.utils.sheet_to_json(sheet,{
+      defval:""
+    });
+
+    statusEl.textContent =
+    "تم تحميل Excel ("+
+    tableData.length+
+    ")";
+
   }catch(err){
-    statusEl.textContent = "خطأ في قراءة Excel";
+
+    statusEl.textContent =
+    "خطأ في قراءة Excel";
+
   }
+
 });
 
-/* ===== صورة ===== */
+/* ===== رفع ملف ===== */
+
 imageInput.addEventListener("change",(e)=>{
-  selectedImage = e.target.files[0];
+
+  selectedFile = e.target.files[0];
+
 });
 
 /* ===== تحليل ===== */
+
 btnOCR.addEventListener("click", async ()=>{
 
-  let manual = normalizeREQ(document.getElementById("manualReq").value);
+  let manual =
+  normalizeREQ(
+  document.getElementById("manualReq").value
+  );
+
   let req = manual;
 
   if(!req){
-    if(!selectedImage){
-      alert("أدخل رقم أو صورة");
+
+    if(!selectedFile){
+
+      alert("أدخل رقم أو صورة أو فيديو");
       return;
+
     }
 
-    statusEl.textContent = "جاري قراءة الصورة...";
+    /* الفيديو لا يتحلل */
 
-    const res = await Tesseract.recognize(selectedImage,"eng",{
-      logger:m=>{
-        if(m.progress){
-          statusEl.textContent = "جاري التحليل " + Math.round(m.progress*100)+"%";
+    if(selectedFile.type.startsWith("video/")){
+
+      alert("تحليل رقم الطلب يعمل على الصور فقط");
+      return;
+
+    }
+
+    statusEl.textContent =
+    "جاري قراءة الصورة...";
+
+    const res =
+    await Tesseract.recognize(
+      selectedFile,
+      "eng",
+      {
+        logger:m=>{
+
+          if(m.progress){
+
+            statusEl.textContent =
+            "جاري التحليل " +
+            Math.round(m.progress*100)+"%";
+
+          }
+
         }
       }
-    });
+    );
 
     req = normalizeREQ(res.data.text);
+
   }
 
   if(!req){
+
     alert("لم يتم استخراج رقم الطلب");
     return;
+
   }
 
   reqEl.value = req;
 
   const row = tableData.find(r=>{
-    return normalizeREQ(r["رقم الطلب"]) === req;
+
+    return normalizeREQ(
+    r["رقم الطلب"]
+    ) === req;
+
   });
 
   if(!row){
-    statusEl.textContent = "❌ غير موجود في Excel";
+
+    statusEl.textContent =
+    "❌ غير موجود في Excel";
+
     linkEl.value = "";
+
     return;
+
   }
 
-  linkEl.value = row["الموقع"] || "";
+  linkEl.value =
+  row["الموقع"] || "";
 
-  if(!usedRequests.find(x=>x["رقم الطلب"]===req)){
+  if(!usedRequests.find(x=>
+    x["رقم الطلب"]===req
+  )){
+
     usedRequests.push({
+
       "رقم الطلب":req,
       "الموقع":linkEl.value
+
     });
-    localStorage.setItem("usedRequests",JSON.stringify(usedRequests));
+
+    localStorage.setItem(
+    "usedRequests",
+    JSON.stringify(usedRequests)
+    );
+
     updateCounter();
+
   }
 
-  statusEl.textContent = "✅ تم العثور";
+  statusEl.textContent =
+  "✅ تم العثور";
 
 });
 
-/* ===== واتساب (مع الصورة) ===== */
+/* ===== واتساب ===== */
+
 btnWA.addEventListener("click", async ()=>{
 
-  const req = reqEl.value;
+  const req  = reqEl.value;
   const link = linkEl.value;
 
-  if(!selectedImage || !req || !link){
+  if(!selectedFile || !req || !link){
+
     alert("لا يوجد بيانات كاملة");
     return;
+
   }
 
-  const text = `${req}\n${link}`;
+  const text =
+`${req}
+${link}`;
 
   try{
-    if(navigator.canShare && navigator.canShare({ files: [selectedImage] })){
+
+    if(
+      navigator.canShare &&
+      navigator.canShare({
+        files:[selectedFile]
+      })
+    ){
+
       await navigator.share({
-        files: [selectedImage],
-        text: text
+
+        files:[selectedFile],
+        text:text
+
       });
+
     }else{
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`);
+
+      window.open(
+      `https://wa.me/?text=${
+      encodeURIComponent(text)
+      }`
+      );
+
     }
+
   }catch(e){
+
     alert("فشل الإرسال");
+
   }
 
 });
 
 /* ===== تصدير Excel ===== */
+
 btnXLS.addEventListener("click",()=>{
+
   if(!usedRequests.length){
+
     alert("لا يوجد بيانات");
     return;
+
   }
 
-  const ws = XLSX.utils.json_to_sheet(usedRequests);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,ws,"الطلبات");
-  XLSX.writeFile(wb,"الطلبات.xlsx");
+  const ws =
+  XLSX.utils.json_to_sheet(
+  usedRequests
+  );
+
+  const wb =
+  XLSX.utils.book_new();
+
+  XLSX.utils.book_append_sheet(
+  wb,
+  ws,
+  "الطلبات"
+  );
+
+  XLSX.writeFile(
+  wb,
+  "الطلبات.xlsx"
+  );
+
 });
 
 </script>
