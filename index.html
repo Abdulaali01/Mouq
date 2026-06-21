@@ -60,6 +60,11 @@ background:#25d366;
 color:#fff
 }
 
+.btn3{
+background:#ea4335;
+color:#fff
+}
+
 .out{
 background:#eef2ff
 }
@@ -93,13 +98,18 @@ font-weight:bold
 عدد الطلبات: 0
 </div>
 
-<label><b>📥 رفع Excel</b></label>
+<label><b>📥 رفع Excel (رقم الطلب + الموقع + رقم المستفيد + رقم الجوال)</b></label>
 <input type="file" id="excelInput" accept=".xlsx,.xls">
 
 <hr>
 
-<label><b>✍️ إدخال رقم الطلب (اختياري)</b></label>
-<input id="manualReq" placeholder="REQ-26-02-004161">
+<label><b>📥 رفع ملف البلاغات (رقم البلاغ + موقع البلاغ + رقم المستفيد + رقم الجوال)</b></label>
+<input type="file" id="excelInput2" accept=".xlsx,.xls">
+
+<hr>
+
+<label><b>✍️ إدخال رقم الطلب أو رقم البلاغ (اختياري)</b></label>
+<input id="manualReq" placeholder="REQ-26-02-004161 أو INC-26-06-135026">
 
 <label><b>🖼️📹 رفع صورة أو فيديو</b></label>
 <input type="file" id="imageInput" accept="image/*,video/*">
@@ -110,7 +120,11 @@ font-weight:bold
 
 <p id="status" class="note"></p>
 
-<input id="reqValue" class="out" placeholder="رقم الطلب" readonly>
+<input id="reqValue" class="out" placeholder="رقم الطلب / رقم البلاغ" readonly>
+
+<input id="benefValue" class="out" placeholder="رقم المستفيد" readonly>
+
+<input id="phoneValue" class="out" placeholder="رقم الجوال" readonly>
 
 <textarea id="linkValue"
 class="out"
@@ -130,17 +144,21 @@ readonly></textarea>
 
 <script>
 
-const excelInput = document.getElementById("excelInput");
-const imageInput = document.getElementById("imageInput");
-const statusEl   = document.getElementById("status");
-const counterEl  = document.getElementById("counter");
-const reqEl      = document.getElementById("reqValue");
-const linkEl     = document.getElementById("linkValue");
-const btnOCR     = document.getElementById("btnOCR");
-const btnWA      = document.getElementById("btnWA");
-const btnXLS     = document.getElementById("btnXLS");
+const excelInput  = document.getElementById("excelInput");
+const excelInput2 = document.getElementById("excelInput2");
+const imageInput  = document.getElementById("imageInput");
+const statusEl    = document.getElementById("status");
+const counterEl   = document.getElementById("counter");
+const reqEl       = document.getElementById("reqValue");
+const benefEl     = document.getElementById("benefValue");
+const phoneEl     = document.getElementById("phoneValue");
+const linkEl      = document.getElementById("linkValue");
+const btnOCR      = document.getElementById("btnOCR");
+const btnWA       = document.getElementById("btnWA");
+const btnXLS      = document.getElementById("btnXLS");
 
-let tableData = [];
+let tableData  = [];
+let tableData2 = [];
 let selectedFile = null;
 
 let usedRequests =
@@ -188,7 +206,34 @@ function normalizeREQ(raw){
   return v;
 }
 
-/* ===== قراءة Excel ===== */
+/* ===== تنظيف رقم البلاغ ===== */
+
+function normalizeINC(raw){
+
+  if(!raw) return "";
+
+  let s = String(raw)
+  .toUpperCase()
+  .replace(/\s+/g,"");
+
+  const m =
+  s.match(/INC-?\d{2}-?\d{2}-?\d{5,6}/);
+
+  if(!m) return "";
+
+  let v = m[0];
+
+  v = v.replace(/^INC-?/,"INC-");
+
+  v = v.replace(
+  /INC-(\d{2})-?(\d{2})-?(\d+)/,
+  "INC-$1-$2-$3"
+  );
+
+  return v;
+}
+
+/* ===== قراءة Excel الأول (رقم الطلب + الموقع + رقم المستفيد + رقم الجوال) ===== */
 
 excelInput.addEventListener("change", async (e)=>{
 
@@ -229,6 +274,47 @@ excelInput.addEventListener("change", async (e)=>{
 
 });
 
+/* ===== قراءة Excel الثاني (رقم البلاغ + موقع البلاغ + رقم المستفيد + رقم الجوال) ===== */
+
+excelInput2.addEventListener("change", async (e)=>{
+
+  const file = e.target.files[0];
+
+  if(!file) return;
+
+  try{
+
+    statusEl.textContent =
+    "جاري تحميل ملف البلاغات...";
+
+    const buf =
+    await file.arrayBuffer();
+
+    const wb =
+    XLSX.read(buf,{type:"array"});
+
+    const sheet =
+    wb.Sheets[wb.SheetNames[0]];
+
+    tableData2 =
+    XLSX.utils.sheet_to_json(sheet,{
+      defval:""
+    });
+
+    statusEl.textContent =
+    "تم تحميل ملف البلاغات ("+
+    tableData2.length+
+    ")";
+
+  }catch(err){
+
+    statusEl.textContent =
+    "خطأ في قراءة ملف البلاغات";
+
+  }
+
+});
+
 /* ===== رفع ملف ===== */
 
 imageInput.addEventListener("change",(e)=>{
@@ -241,23 +327,32 @@ imageInput.addEventListener("change",(e)=>{
 
 btnOCR.addEventListener("click", async ()=>{
 
-  let manual =
-  normalizeREQ(
-  document.getElementById("manualReq").value
-  );
+  let manualRaw =
+  document.getElementById("manualReq").value;
 
-  let req = manual;
+  let req = "";
+  let inc = "";
 
-  if(!req){
+  /* تنظيف الإدخال اليدوي */
+  if(manualRaw){
 
+    req = normalizeREQ(manualRaw);
+    inc = normalizeINC(manualRaw);
+
+    if(!req && !inc){
+      alert("الرقم المدخل غير صحيح");
+      return;
+    }
+
+  }else{
+
+    /* إذا ما فيه إدخال يدوي، يحلل الصورة */
     if(!selectedFile){
 
       alert("أدخل رقم أو صورة أو فيديو");
       return;
 
     }
-
-    /* الفيديو لا يتحلل */
 
     if(selectedFile.type.startsWith("video/")){
 
@@ -288,26 +383,106 @@ btnOCR.addEventListener("click", async ()=>{
       }
     );
 
-    req = normalizeREQ(res.data.text);
+    let ocrText = res.data.text;
+
+    req = normalizeREQ(ocrText);
+    inc = normalizeINC(ocrText);
 
   }
 
-  if(!req){
+  if(!req && !inc){
 
-    alert("لم يتم استخراج رقم الطلب");
+    alert("لم يتم استخراج رقم الطلب أو رقم البلاغ");
     return;
 
   }
 
-  reqEl.value = req;
+  /* البحث في الجدول الأول (رقم الطلب) */
+  let row = null;
+  let foundType = "";
 
-  const row = tableData.find(r=>{
+  if(req){
 
-    return normalizeREQ(
-    r["رقم الطلب"]
-    ) === req;
+    reqEl.value = req;
 
-  });
+    row = tableData.find(r=>{
+
+      return normalizeREQ(
+      r["رقم الطلب"]
+      ) === req;
+
+    });
+
+    if(row){
+      foundType = "طلب";
+      linkEl.value = row["الموقع"] || "";
+      benefEl.value = row["رقم المستفيد"] || "";
+      phoneEl.value = row["رقم الجوال"] || "";
+    }
+
+  }
+
+  /* البحث في الجدول الثاني (رقم البلاغ) */
+  if(!row && inc){
+
+    reqEl.value = inc;
+
+    row = tableData2.find(r=>{
+
+      return normalizeINC(
+      r["رقم البلاغ"]
+      ) === inc;
+
+    });
+
+    if(row){
+      foundType = "بلاغ";
+      linkEl.value = row["موقع البلاغ"] || "";
+      benefEl.value = row["رقم المستفيد"] || "";
+      phoneEl.value = row["رقم الجوال"] || "";
+    }
+
+  }
+
+  /* إذا كان REQ موجود في جدول البلاغات (نادر) */
+  if(!row && req){
+
+    row = tableData2.find(r=>{
+
+      return normalizeREQ(
+      r["رقم البلاغ"]
+      ) === req;
+
+    });
+
+    if(row){
+      foundType = "بلاغ";
+      linkEl.value = row["موقع البلاغ"] || "";
+      benefEl.value = row["رقم المستفيد"] || "";
+      phoneEl.value = row["رقم الجوال"] || "";
+    }
+
+  }
+
+  /* إذا كان INC موجود في جدول الطلبات (نادر) */
+  if(!row && inc){
+
+    row = tableData.find(r=>{
+
+      return normalizeINC(
+      r["رقم الطلب"]
+      ) === inc;
+
+    });
+
+    if(row){
+      foundType = "طلب";
+      linkEl.value = row["الموقع"] || "";
+      benefEl.value = row["رقم المستفيد"] || "";
+      phoneEl.value = row["رقم الجوال"] || "";
+    }
+
+  }
 
   if(!row){
 
@@ -315,22 +490,26 @@ btnOCR.addEventListener("click", async ()=>{
     "❌ غير موجود في Excel";
 
     linkEl.value = "";
+    benefEl.value = "";
+    phoneEl.value = "";
 
     return;
 
   }
 
-  linkEl.value =
-  row["الموقع"] || "";
+  /* حفظ في العداد */
+  let saveKey = req || inc;
 
   if(!usedRequests.find(x=>
-    x["رقم الطلب"]===req
+    x["رقم الطلب"]===saveKey
   )){
 
     usedRequests.push({
 
-      "رقم الطلب":req,
-      "الموقع":linkEl.value
+      "رقم الطلب":saveKey,
+      "الموقع":linkEl.value,
+      "رقم المستفيد":benefEl.value,
+      "رقم الجوال":phoneEl.value
 
     });
 
@@ -344,7 +523,7 @@ btnOCR.addEventListener("click", async ()=>{
   }
 
   statusEl.textContent =
-  "✅ تم العثور";
+  "✅ تم العثور (" + foundType + ")";
 
 });
 
@@ -352,8 +531,10 @@ btnOCR.addEventListener("click", async ()=>{
 
 btnWA.addEventListener("click", async ()=>{
 
-  const req  = reqEl.value;
-  const link = linkEl.value;
+  const req   = reqEl.value;
+  const link  = linkEl.value;
+  const benef = benefEl.value;
+  const phone = phoneEl.value;
 
   if(!selectedFile || !req || !link){
 
@@ -363,8 +544,10 @@ btnWA.addEventListener("click", async ()=>{
   }
 
   const text =
-`${req}
-${link}`;
+`رقم: ${req}
+رقم المستفيد: ${benef}
+رقم الجوال: ${phone}
+الموقع: ${link}`;
 
   try{
 
