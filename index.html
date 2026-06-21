@@ -509,7 +509,8 @@ btnOCR.addEventListener("click", async ()=>{
       "رقم الطلب":saveKey,
       "الموقع":linkEl.value,
       "رقم المستفيد":benefEl.value,
-      "رقم الجوال":phoneEl.value
+      "رقم الجوال":phoneEl.value,
+      "النوع":foundType
 
     });
 
@@ -594,23 +595,54 @@ btnXLS.addEventListener("click",()=>{
 
   }
 
-  const ws =
-  XLSX.utils.json_to_sheet(
-  usedRequests
-  );
-
   const wb =
   XLSX.utils.book_new();
 
+  /* ===== ورقة الطلبات ===== */
+  const reqRows = usedRequests.filter(r=> r["النوع"] === "طلب" || !r["النوع"]);
+
+  if(reqRows.length > 0){
+
+    const wsReq =
+    XLSX.utils.json_to_sheet(reqRows);
+
+    XLSX.utils.book_append_sheet(
+    wb,
+    wsReq,
+    "الطلبات"
+    );
+
+  }
+
+  /* ===== ورقة البلاغات ===== */
+  const incRows = usedRequests.filter(r=> r["النوع"] === "بلاغ");
+
+  if(incRows.length > 0){
+
+    const wsInc =
+    XLSX.utils.json_to_sheet(incRows);
+
+    XLSX.utils.book_append_sheet(
+    wb,
+    wsInc,
+    "البلاغات"
+    );
+
+  }
+
+  /* ===== ورقة الكل (مجتمعة) ===== */
+  const wsAll =
+  XLSX.utils.json_to_sheet(usedRequests);
+
   XLSX.utils.book_append_sheet(
   wb,
-  ws,
-  "الطلبات"
+  wsAll,
+  "الكل"
   );
 
   XLSX.writeFile(
   wb,
-  "الطلبات.xlsx"
+  "الطلبات_والبلاغات.xlsx"
   );
 
 });
